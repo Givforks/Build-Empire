@@ -268,7 +268,7 @@ export function initializeSeedData() {
       id: uuid(),
       role: 'superuser',
       email: seed.email,
-      passwordHash: hashSync('TempSuper123!', 10),
+      passwordHash: hashSync(config.SUPERUSER_PASSWORD, 10),
       fullName: seed.fullName,
       rank: seed.rank,
       state: 'Lagos',

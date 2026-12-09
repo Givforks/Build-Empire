@@ -86,18 +86,18 @@ export const database: any = {
     const res = await query<User>(`SELECT * FROM users WHERE lower(email)=lower($1) LIMIT 1`, [
       email,
     ]);
-    return res.rows[0];
+    return res.rows[0] ? rowToUser(res.rows[0]) : undefined;
   },
   async findAdminByUsername(username: string) {
     const res = await query<User>(
       `SELECT * FROM users WHERE role='admin' AND username=$1 LIMIT 1`,
       [username]
     );
-    return res.rows[0];
+    return res.rows[0] ? rowToUser(res.rows[0]) : undefined;
   },
   async findFirstAdmin() {
     const res = await query<User>(`SELECT * FROM users WHERE role='admin' LIMIT 1`);
-    return res.rows[0];
+    return res.rows[0] ? rowToUser(res.rows[0]) : undefined;
   },
   async findSuperusers() {
     const res = await query<User>(`SELECT * FROM users WHERE role='superuser'`);
@@ -180,8 +180,8 @@ export const database: any = {
     const preferred_dates = JSON.stringify(payload.preferredDates || []);
     const attachments = JSON.stringify((payload.attachments as any[]) || []);
     await query(
-      `INSERT INTO appointments(id, client_id, admin_id, status, topic, preferred_dates, admin_decided_datetime, superuser_id, attachments, summary_email_status, created_at, updated_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      `INSERT INTO appointments(id, client_id, admin_id, status, topic, preferred_dates, admin_decided_datetime, superuser_id, attachments, summary_email_status, reminder_sent_at, created_at, updated_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
       [
         id,
         payload.clientId,
@@ -193,6 +193,7 @@ export const database: any = {
         payload.superuserId || null,
         attachments,
         (payload as any).summaryEmailStatus || 'PENDING',
+        payload.reminderSentAt || null,
         createdAt,
         updatedAt,
       ]
@@ -204,7 +205,7 @@ export const database: any = {
     if (!existing) return undefined;
     const merged = { ...existing, ...update, updatedAt: now() } as Appointment;
     await query(
-      `UPDATE appointments SET client_id=$1, admin_id=$2, status=$3, topic=$4, preferred_dates=$5, admin_decided_datetime=$6, superuser_id=$7, attachments=$8, summary_email_status=$9, updated_at=$10 WHERE id=$11`,
+      `UPDATE appointments SET client_id=$1, admin_id=$2, status=$3, topic=$4, preferred_dates=$5, admin_decided_datetime=$6, superuser_id=$7, attachments=$8, summary_email_status=$9, reminder_sent_at=$10, updated_at=$11 WHERE id=$12`,
       [
         merged.clientId,
         merged.adminId,
@@ -215,6 +216,7 @@ export const database: any = {
         merged.superuserId || null,
         JSON.stringify((merged.attachments as any[]) || []),
         (merged as any).summaryEmailStatus || null,
+        merged.reminderSentAt || null,
         merged.updatedAt,
         id,
       ]
@@ -236,6 +238,7 @@ export const database: any = {
       superuserId: row.superuser_id,
       attachments: parseJsonValue(row.attachments, []),
       summaryEmailStatus: row.summary_email_status,
+      reminderSentAt: row.reminder_sent_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     } as Appointment;
@@ -256,6 +259,7 @@ export const database: any = {
             superuserId: r.superuser_id,
             attachments: parseJsonValue(r.attachments, []),
             summaryEmailStatus: r.summary_email_status,
+            reminderSentAt: r.reminder_sent_at,
             createdAt: r.created_at,
             updatedAt: r.updated_at,
           }) as Appointment
@@ -279,6 +283,7 @@ export const database: any = {
             superuserId: r.superuser_id,
             attachments: parseJsonValue(r.attachments, []),
             summaryEmailStatus: r.summary_email_status,
+            reminderSentAt: r.reminder_sent_at,
             createdAt: r.created_at,
             updatedAt: r.updated_at,
           }) as Appointment
@@ -301,6 +306,7 @@ export const database: any = {
           superuserId: r.superuser_id,
           attachments: parseJsonValue(r.attachments, []),
           summaryEmailStatus: r.summary_email_status,
+          reminderSentAt: r.reminder_sent_at,
           createdAt: r.created_at,
           updatedAt: r.updated_at,
         }) as Appointment
@@ -476,7 +482,7 @@ export async function initializeSeedData() {
     await database.createUser({
       role: 'superuser',
       email: seed.email,
-      passwordHash: bcrypt.hashSync('TempSuper123!', 10) as any,
+      passwordHash: bcrypt.hashSync(config.SUPERUSER_PASSWORD, 10) as any,
       fullName: seed.fullName,
       rank: seed.rank,
       state: 'Lagos',

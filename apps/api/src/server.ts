@@ -11,7 +11,13 @@ import { createServer } from 'node:http';
 import * as Sentry from '@sentry/node';
 import client from 'prom-client';
 import { Server as SocketIOServer } from 'socket.io';
-import { requireAuth, requireRole, signToken } from './auth.js';
+import {
+  requireAuth,
+  requireRole,
+  signToken,
+  verifyAuthToken,
+  type AuthPayload,
+} from './auth.js';
 import { config } from './config.js';
 import { attachmentsDir, database, initializeSeedData } from './db.js';
 import { buildMeetingBrief } from './services/ai.js';
@@ -686,14 +692,14 @@ export function createApp() {
     }
   });
 
-  app.post('/api/appointments/:id/reschedule', requireAuth, requireRole('client'), (req, res) => {
+  app.post('/api/appointments/:id/reschedule', requireAuth, requireRole('client'), async (req, res) => {
     const parsed = rescheduleSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.flatten() });
     }
 
     const auth = (req as any).auth;
-    const appointment = database.findAppointmentById(req.params.id);
+    const appointment = await Promise.resolve(database.findAppointmentById(req.params.id));
     if (!appointment || appointment.clientId !== auth.userId) {
       return res.status(404).json({ error: 'Appointment not found' });
     }
@@ -842,7 +848,7 @@ export function createApp() {
     }
 
     const auth = (req as any).auth;
-    const appointment = database.findAppointmentById(parsed.data.appointmentId);
+    const appointment = await Promise.resolve(database.findAppointmentById(parsed.data.appointmentId));
     if (!appointment || appointment.clientId !== auth.userId) {
       return res.status(404).json({ error: 'Appointment not found' });
     }
@@ -927,16 +933,16 @@ export function createApp() {
     }
   );
 
-  app.get('/api/inbox', requireAuth, (req, res) => {
+  app.get('/api/inbox', requireAuth, async (req, res) => {
     const auth = (req as any).auth;
-    const messages = database.listInbox(auth.userId);
+    const messages = await Promise.resolve(database.listInbox(auth.userId));
     const unreadCount = messages.filter((m) => !m.readAt).length;
     return res.json({ unreadCount, messages });
   });
 
-  app.get('/api/attachments/:appointmentId/:attachmentId', requireAuth, (req, res) => {
+  app.get('/api/attachments/:appointmentId/:attachmentId', requireAuth, async (req, res) => {
     const auth = (req as any).auth;
-    const appointment = database.findAppointmentById(req.params.appointmentId);
+    const appointment = await Promise.resolve(database.findAppointmentById(req.params.appointmentId));
     if (!appointment) {
       return res.status(404).json({ error: 'Appointment not found' });
     }
@@ -1024,7 +1030,16 @@ export function createApp() {
   };
 
   io.on('connection', (socket) => {
-    socket.on('auth:bind', async (userId: string) => {
+    let authenticatedUser: AuthPayload | null = null;
+    try {
+      authenticatedUser = verifyAuthToken(String(socket.handshake.auth?.token || ''));
+    } catch {
+      socket.disconnect(true);
+      return;
+    }
+
+    const userId = authenticatedUser.userId;
+    void (async () => {
       registerSocket(userId, socket.id);
 
       const maybeUndelivered = database.listUndeliveredMessages(userId);
@@ -1033,10 +1048,16 @@ export function createApp() {
         pushToUser(userId, 'chat:message', msg);
         database.markChatDelivered(msg.id);
       }
-    });
+    })();
 
-    socket.on('chat:send', (payload: Omit<ChatMessage, 'id' | 'createdAt'>) => {
-      const message = database.addChatMessage(payload);
+    socket.on('chat:send', async (payload: Omit<ChatMessage, 'id' | 'createdAt'>) => {
+      if (!payload?.toUserId || !payload?.body) return;
+      const messagePayload = {
+        ...payload,
+        fromUserId: authenticatedUser!.userId,
+        body: payload.body.slice(0, 2000),
+      };
+      const message = await database.addChatMessage(messagePayload);
       const delivered = pushToUser(message.toUserId, 'chat:message', message);
       if (delivered) {
         const updated = database.markChatDelivered(message.id);
@@ -1044,8 +1065,8 @@ export function createApp() {
       }
     });
 
-    socket.on('chat:read', (messageId: string, userId: string) => {
-      const updated = database.markChatRead(messageId, userId);
+    socket.on('chat:read', async (messageId: string) => {
+      const updated = await database.markChatRead(messageId, authenticatedUser!.userId);
       if (updated) {
         pushToUser(updated.fromUserId, 'chat:read-receipt', updated);
       }
@@ -1069,7 +1090,7 @@ export function createApp() {
           const scheduled =
             apt.adminDecidedDateTime ||
             (apt.preferredDates && apt.preferredDates[0] && apt.preferredDates[0].date);
-          if (!scheduled) continue;
+          if (apt.status !== 'APPROVED' || apt.reminderSentAt || !scheduled) continue;
           const scheduledTs = Date.parse(scheduled);
           if (Number.isNaN(scheduledTs)) continue;
           const hoursUntil = (scheduledTs - nowTs) / (1000 * 60 * 60);
@@ -1082,14 +1103,13 @@ export function createApp() {
               : undefined;
             if (client) {
               try {
-                await sendAppointmentReminder(
+                const sent = await sendAppointmentReminder(
                   client,
                   apt,
                   superuser || ({ fullName: 'Specialist' } as any)
                 );
-                // mark reminder sent
-                if (database.updateAppointment) {
-                  await database.updateAppointment(apt.id, { summaryEmailStatus: 'REMINDER_SENT' });
+                if (sent && database.updateAppointment) {
+                  await database.updateAppointment(apt.id, { reminderSentAt: now() });
                 }
               } catch (err) {
                 console.error('Failed sending reminder for appointment', apt.id, err);

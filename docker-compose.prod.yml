@@ -23,12 +23,13 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      WEB_ORIGIN: ${WEB_ORIGIN:-https://localhost}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://givenchicodes.tech,https://www.givenchicodes.tech}
       DATABASE_URL: postgresql://${POSTGRES_USER:-build_empire}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-build_empire}
       AUTO_RUN_MIGRATIONS: 'true'
       JWT_SECRET_FILE: /run/secrets/jwt_secret
       ADMIN_PASSWORD_FILE: /run/secrets/admin_password
       SMTP_PASS_FILE: /run/secrets/smtp_password
+      SUPERUSER_PASSWORD_FILE: /run/secrets/superuser_password
       JWT_SECRET: ''
       ADMIN_PASSWORD: ''
       SMTP_PASS: ''
@@ -36,6 +37,7 @@ services:
       - jwt_secret
       - admin_password
       - smtp_password
+      - superuser_password
 
   web:
     ports:
@@ -52,6 +54,8 @@ secrets:
     file: ./secrets/admin_password.txt
   smtp_password:
     file: ./secrets/smtp_password.txt
+  superuser_password:
+    file: ./secrets/superuser_password.txt
 
 volumes:
   build_empire_pg_data:

@@ -45,6 +45,7 @@ export interface Appointment {
   superuserId?: string;
   attachments: Attachment[];
   summaryEmailStatus?: 'PENDING' | 'SENT' | 'FAILED';
+  reminderSentAt?: string;
   createdAt: string;
   updatedAt: string;
 }

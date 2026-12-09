@@ -16,6 +16,10 @@ export function signToken(payload: AuthPayload) {
   });
 }
 
+export function verifyAuthToken(token: string): AuthPayload {
+  return jwt.verify(token, JWT_SECRET) as AuthPayload;
+}
+
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const auth = req.headers.authorization;
   if (!auth?.startsWith('Bearer ')) {
@@ -24,7 +28,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 
   try {
     const token = auth.replace('Bearer ', '');
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthPayload;
+    const decoded = verifyAuthToken(token);
     (req as Request & { auth?: AuthPayload }).auth = decoded;
     return next();
   } catch {

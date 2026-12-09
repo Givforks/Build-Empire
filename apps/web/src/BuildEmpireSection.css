@@ -23,23 +23,35 @@
 
 .empire-content {
   margin-top: 2rem;
-  background: linear-gradient(135deg, #0d1b2a, #1b263b);
-  color: #e0e1dd;
+  background:
+    linear-gradient(135deg, rgba(5, 28, 57, 0.96), rgba(34, 18, 77, 0.94)),
+    radial-gradient(circle at 80% 10%, rgba(60, 232, 226, 0.18), transparent 30%);
+  color: #e9f8ff;
   padding: 2rem;
-  border-radius: 12px;
+  border: 1px solid rgba(60, 232, 226, 0.24);
+  border-radius: 24px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.empire-logo {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 28px;
+  border: 1px solid rgba(60, 232, 226, 0.58);
+  box-shadow: 0 0 36px rgba(60, 232, 226, 0.22);
 }
 
 .empire-title {
   font-size: 2.5rem;
   font-weight: 700;
-  color: #e63946;
+  color: #70f4ed;
   margin-bottom: 0.5rem;
 }
 
 .empire-tagline {
   font-size: 1.3rem;
-  color: #a8dadc;
+  color: #a9a7ff;
   margin-bottom: 2rem;
   letter-spacing: 2px;
 }
@@ -53,12 +65,12 @@
 }
 
 .empire-card {
-  background: #1b263b;
-  border: 2px solid #457b9d;
+  background: rgba(8, 24, 56, 0.76);
+  border: 1px solid rgba(60, 232, 226, 0.34);
   border-radius: 10px;
   padding: 1.5rem;
   flex: 1 1 300px;
-  color: #f1faee;
+  color: #e9f8ff;
 }
 
 .empire-values {
@@ -69,8 +81,8 @@
 }
 
 .value-card {
-  background: #1b263b;
-  border: 2px solid #a8dadc;
+  background: rgba(20, 20, 67, 0.72);
+  border: 1px solid rgba(169, 167, 255, 0.42);
   border-radius: 10px;
   padding: 1.2rem;
   flex: 1 1 250px;
@@ -86,7 +98,7 @@
 
 .value-card h3 {
   margin-bottom: 0.6rem;
-  color: #f1faee;
+  color: #e9f8ff;
 }
 
 .value-card p {

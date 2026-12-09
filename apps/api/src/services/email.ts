@@ -147,18 +147,18 @@ export async function sendAppointmentReminder(
   client: User,
   appointment: Appointment,
   superuser: User
-) {
-  if (!client.email) return;
+): Promise<boolean> {
+  if (!client.email) return false;
 
   const html = `
     <h2>Appointment Reminder 📅</h2>
     <p>Hi ${client.fullName},</p>
-    <p>Your appointment with <strong>${superuser.fullName}</strong> is happening tomorrow!</p>
+    <p>Your appointment with <strong>${superuser.fullName}</strong> is coming up soon.</p>
     <h3>Quick Info:</h3>
     <ul>
       <li><strong>Topic:</strong> ${appointment.topic}</li>
       <li><strong>Specialist:</strong> ${superuser.fullName}</li>
-      <li><strong>Time:</strong> Check your dashboard for exact time</li>
+      <li><strong>Time:</strong> ${appointment.adminDecidedDateTime ? new Date(appointment.adminDecidedDateTime).toLocaleString() : 'Check your dashboard for the exact time'}</li>
     </ul>
     <p>Please join a few minutes early.</p>
     <p><a href="${config.WEB_ORIGIN || 'https://app.example.com'}" style="background:#0f2a66;color:white;padding:10px 20px;border-radius:5px;text-decoration:none;">Join Now</a></p>
@@ -171,8 +171,10 @@ export async function sendAppointmentReminder(
       subject: `Reminder: Appointment Tomorrow!`,
       html,
     });
+    return true;
   } catch (error) {
     console.error('Failed to send reminder email:', error);
+    return false;
   }
 }
 

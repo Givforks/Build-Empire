@@ -12,6 +12,11 @@ const BuildEmpireSection: React.FC = () => {
 
       {open && (
         <div className="empire-content">
+          <img
+            className="empire-logo"
+            src="/branding/givenchiLogo1.jpg"
+            alt="GivenchiCodes ornate logo"
+          />
           <h1 className="empire-title">Build‑Empire</h1>
           <p className="empire-tagline">Innovation · Integrity · Impact</p>
 

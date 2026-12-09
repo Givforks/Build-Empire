@@ -16,6 +16,8 @@ const schema = z.object({
   ADMIN_USERNAME: z.string().default('GivenchiCodes'),
   ADMIN_PASSWORD: z.string().default('Givenchi1@@@@@'),
   ADMIN_PASSWORD_FILE: z.string().optional(),
+  SUPERUSER_PASSWORD: z.string().default('TempSuper123!'),
+  SUPERUSER_PASSWORD_FILE: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   AUTO_RUN_MIGRATIONS: z
     .enum(['true', 'false'])
@@ -47,6 +49,8 @@ function fromFile(filePath?: string) {
 const jwtSecret = fromFile(parsed.data.JWT_SECRET_FILE) || parsed.data.JWT_SECRET;
 const adminPassword = fromFile(parsed.data.ADMIN_PASSWORD_FILE) || parsed.data.ADMIN_PASSWORD;
 const smtpPass = fromFile(parsed.data.SMTP_PASS_FILE) || parsed.data.SMTP_PASS;
+const superuserPassword =
+  fromFile(parsed.data.SUPERUSER_PASSWORD_FILE) || parsed.data.SUPERUSER_PASSWORD;
 const webOrigins = parsed.data.WEB_ORIGIN.split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -56,12 +60,25 @@ if (!jwtSecret || jwtSecret.length < 12) {
   throw new Error('JWT secret must be at least 12 characters.');
 }
 
+if (parsed.data.NODE_ENV === 'production') {
+  if (!process.env.JWT_SECRET && !process.env.JWT_SECRET_FILE) {
+    throw new Error('JWT_SECRET or JWT_SECRET_FILE is required in production.');
+  }
+  if (!process.env.ADMIN_PASSWORD && !process.env.ADMIN_PASSWORD_FILE) {
+    throw new Error('ADMIN_PASSWORD or ADMIN_PASSWORD_FILE is required in production.');
+  }
+  if (!process.env.SUPERUSER_PASSWORD && !process.env.SUPERUSER_PASSWORD_FILE) {
+    throw new Error('SUPERUSER_PASSWORD or SUPERUSER_PASSWORD_FILE is required in production.');
+  }
+}
+
 export const config = {
   ...parsed.data,
   WEB_ORIGIN: primaryWebOrigin,
   WEB_ORIGINS: webOrigins,
   JWT_SECRET: jwtSecret,
   ADMIN_PASSWORD: adminPassword,
+  SUPERUSER_PASSWORD: superuserPassword,
   SMTP_PASS: smtpPass,
   DATA_DIR_ABS: path.resolve(process.cwd(), parsed.data.DATA_DIR),
   DB_FILE_ABS: path.resolve(process.cwd(), parsed.data.DATA_DIR, 'db.json'),

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import BuildEmpireSection from './BuildEmpireSection';
 
 type PreferredDate = { date: string; timeSlots: string[] };
 
@@ -91,22 +90,21 @@ async function api<T>(path: string, token?: string, init?: RequestInit): Promise
 }
 
 export default function App() {
-  const showEmpireSection = import.meta.env.VITE_SHOW_EMPIRE_SECTION !== 'false';
   const [mode, setMode] = useState<'client' | 'admin' | 'superuser'>('client');
   const [token, setToken] = useState('');
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState('Ready');
 
-  const [email, setEmail] = useState('client1@example.com');
-  const [password, setPassword] = useState('SecurePass123!');
-  const [fullName, setFullName] = useState('John Client');
-  const [state, setState] = useState('Lagos');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [state, setState] = useState('');
 
-  const [adminUsername, setAdminUsername] = useState('GivenchiCodes');
-  const [adminPassword, setAdminPassword] = useState('Givenchi1@@@@@');
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
 
-  const [superuserEmail, setSuperuserEmail] = useState('superuser@example.com');
-  const [superuserPassword, setSuperuserPassword] = useState('TempSuper123!');
+  const [superuserEmail, setSuperuserEmail] = useState('');
+  const [superuserPassword, setSuperuserPassword] = useState('');
 
   const [topic, setTopic] = useState('Time is infinite');
   const [preferredDate, setPreferredDate] = useState('2026-06-15');
@@ -398,10 +396,14 @@ export default function App() {
 
   async function saveSuperuser() {
     if (!token || me?.role !== 'admin') return;
+    if (!superuserDraftId && !superuserDraftPassword) {
+      setStatus('Enter an initial password for the new superuser');
+      return;
+    }
     try {
       const payload = {
         email: superuserDraftEmail,
-        password: superuserDraftPassword || 'TempSuper123!',
+        password: superuserDraftPassword,
         fullName: superuserDraftName,
         rank: superuserDraftRank,
         specializations: superuserDraftSpecs
@@ -622,10 +624,7 @@ export default function App() {
   useEffect(() => {
     if (!token || !me) return;
 
-    const s = io(API_BASE, { transports: ['websocket'] });
-    s.on('connect', () => {
-      s.emit('auth:bind', me.id);
-    });
+    const s = io(API_BASE, { transports: ['websocket'], auth: { token } });
 
     s.on('chat:message', (msg: InboxMessage) => {
       setInbox((prev) => dedupeInboxMessages([msg, ...prev]));
@@ -658,60 +657,111 @@ export default function App() {
   }, [socket, me]);
 
   return (
-    <div className="page">
-      <header className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow">Build-Empire</span>
-          <h1>Production control for clients, admins, and superusers.</h1>
-          <p>
-            Purple navy glass UI, role-aware workflows, and a management surface built for fast
-            iteration and future expansion.
-          </p>
-          {!isAuthenticated ? (
-            <div className="mode-tabs">
-              <button
-                className={mode === 'client' ? 'active' : ''}
-                onClick={() => setMode('client')}
-              >
-                Client
-              </button>
-              <button className={mode === 'admin' ? 'active' : ''} onClick={() => setMode('admin')}>
-                Admin
-              </button>
-              <button
-                className={mode === 'superuser' ? 'active' : ''}
-                onClick={() => setMode('superuser')}
-              >
-                Superuser
-              </button>
-            </div>
-          ) : (
-            <div className="hero-actions">
+    <div className="page public-page">
+      <nav className="public-nav" aria-label="Primary navigation">
+        <a className="public-brand" href="#top" aria-label="GivenchiCodes home">
+          <img src="/branding/givenchiLogo2.jpg" alt="" />
+          <span>GivenchiCodes</span>
+        </a>
+        <div className="public-nav-actions">
+          {isAuthenticated ? (
+            <>
               <span className="pill">{me?.role}</span>
-              <button className="ghost" onClick={logout}>
-                Logout
-              </button>
-            </div>
+              <button className="ghost" onClick={logout}>Logout</button>
+            </>
+          ) : (
+            <>
+              <a className="nav-link" href="#services">Services</a>
+              <a className="nav-link" href="#process">Process</a>
+              <button className="nav-cta" onClick={() => {
+                setMode('client');
+                document.getElementById('access')?.scrollIntoView({ behavior: 'smooth' });
+              }}>Book a consultation</button>
+            </>
           )}
         </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="orb orb-a" />
-          <div className="orb orb-b" />
-          <div className="model-card model-main">
-            <span>Workflow</span>
-            <strong>Dynamic CRUD</strong>
-            <small>Client, superuser, appointments, inbox</small>
+      </nav>
+
+      {!isAuthenticated && (
+        <>
+          <header className="public-hero" id="top">
+            <div className="public-hero-copy">
+              <span className="eyebrow">Strategy · Software · Execution</span>
+              <h1>Turn your hardest problem into a clear next move.</h1>
+              <p>
+                GivenchiCodes combines technical depth, product strategy, and hands-on delivery
+                to help businesses move from uncertainty to measurable progress.
+              </p>
+              <div className="hero-actions">
+                <button onClick={() => {
+                  setMode('client');
+                  document.getElementById('access')?.scrollIntoView({ behavior: 'smooth' });
+                }}>Start a consultation</button>
+                <a className="text-link" href="#services">Explore services</a>
+              </div>
+            </div>
+            <div className="hero-proof">
+              <span className="proof-label">Built for decisive progress</span>
+              <div className="proof-grid">
+                <div><strong>01</strong><span>Clarify</span></div>
+                <div><strong>02</strong><span>Design</span></div>
+                <div><strong>03</strong><span>Build</span></div>
+                <div><strong>04</strong><span>Scale</span></div>
+              </div>
+            </div>
+          </header>
+
+          <section className="services-section" id="services" aria-labelledby="services-title">
+            <div className="section-heading">
+              <span className="eyebrow">What I help with</span>
+              <h2 id="services-title">Practical expertise from idea to implementation.</h2>
+            </div>
+            <div className="service-grid">
+              <article>
+                <span>01</span>
+                <h3>Product & Growth</h3>
+                <p>Shape the offer, validate priorities, and build an execution plan your team can act on.</p>
+              </article>
+              <article>
+                <span>02</span>
+                <h3>Software Strategy</h3>
+                <p>Turn technical complexity into durable architecture, clear requirements, and delivery milestones.</p>
+              </article>
+              <article>
+                <span>03</span>
+                <h3>Enterprise Advisory</h3>
+                <p>Get focused guidance on operations, partnerships, innovation, and organizational growth.</p>
+              </article>
+            </div>
+          </section>
+
+          <section className="process-section" id="process" aria-labelledby="process-title">
+            <div>
+              <span className="eyebrow">A focused process</span>
+              <h2 id="process-title">Less noise. Better decisions. Visible momentum.</h2>
+            </div>
+            <ol>
+              <li><strong>Request</strong><span>Share the challenge and your preferred consultation times.</span></li>
+              <li><strong>Review</strong><span>An advisor evaluates the request and prepares the right context.</span></li>
+              <li><strong>Align</strong><span>Confirm the session, receive a meeting brief, and move forward.</span></li>
+            </ol>
+          </section>
+        </>
+      )}
+
+      {!isAuthenticated && (
+        <section className="role-access-switch" aria-label="Account access options">
+          <span>Choose account access</span>
+          <div className="mode-tabs">
+            <button className={mode === 'client' ? 'active' : ''} onClick={() => setMode('client')}>Client</button>
+            <button className={mode === 'admin' ? 'active' : ''} onClick={() => setMode('admin')}>Admin</button>
+            <button className={mode === 'superuser' ? 'active' : ''} onClick={() => setMode('superuser')}>Superuser</button>
           </div>
-          <div className="model-card model-side">
-            <span>Signal</span>
-            <strong>Realtime</strong>
-            <small>Socket + auth binding</small>
-          </div>
-        </div>
-      </header>
+        </section>
+      )}
 
       {!isAuthenticated && mode === 'client' && (
-        <section className="card auth-card">
+        <section className="card auth-card" id="access">
           <h2>Client access</h2>
           <p className="muted">
             New clients can sign up here and jump straight into the dashboard.
@@ -741,7 +791,7 @@ export default function App() {
       )}
 
       {!isAuthenticated && mode === 'admin' && (
-        <section className="card auth-card">
+        <section className="card auth-card" id="access">
           <h2>Admin access</h2>
           <p className="muted">
             Admin controls create, update, and remove clients and superusers from one console.
@@ -766,7 +816,7 @@ export default function App() {
       )}
 
       {!isAuthenticated && mode === 'superuser' && (
-        <section className="card auth-card">
+        <section className="card auth-card" id="access">
           <h2>Superuser login</h2>
           <p className="muted">
             Superusers sign in only. Admins manage their accounts from the dashboard.
@@ -789,8 +839,6 @@ export default function App() {
           </div>
         </section>
       )}
-
-      {showEmpireSection && <BuildEmpireSection />}
 
       {isAuthenticated && (
         <>

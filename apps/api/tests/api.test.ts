@@ -4,9 +4,9 @@ import { createApp } from '../src/server.js';
 import { database, initializeSeedData } from '../src/db.js';
 
 describe('Build-Empire API', () => {
-  beforeEach(() => {
-    database.reset();
-    initializeSeedData();
+  beforeEach(async () => {
+    await database.reset();
+    await initializeSeedData();
   });
 
   it('supports signup/login/create appointment/generate AI summary', async () => {
@@ -180,5 +180,34 @@ describe('Build-Empire API', () => {
 
     expect(download.status).toBe(200);
     expect(download.headers['content-disposition']).toContain(attachment.fileName);
+  });
+
+  it('rejects protected API access without a bearer token', async () => {
+    const { app } = createApp();
+
+    const profile = await request(app).get('/api/me');
+    const appointments = await request(app).get('/api/appointments');
+
+    expect(profile.status).toBe(401);
+    expect(appointments.status).toBe(401);
+  });
+
+  it('persists an appointment reminder timestamp', async () => {
+    const appointment = await database.createAppointment({
+      clientId: 'client-reminder-test',
+      adminId: 'admin-reminder-test',
+      status: 'APPROVED',
+      topic: 'Reminder persistence test',
+      preferredDates: [{ date: '2026-09-01', timeSlots: ['10:00'] }],
+      adminDecidedDateTime: '2026-09-01T10:00:00Z',
+      attachments: [],
+      summaryEmailStatus: 'PENDING',
+    });
+
+    const reminderSentAt = '2026-08-31T10:00:00.000Z';
+    await database.updateAppointment(appointment.id, { reminderSentAt });
+
+    const saved = await database.findAppointmentById(appointment.id);
+    expect(saved?.reminderSentAt).toBe(reminderSentAt);
   });
 });

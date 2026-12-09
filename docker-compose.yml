@@ -51,6 +51,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
     volumes:
       - build_empire_pg_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
     healthcheck:
       test:
         [
