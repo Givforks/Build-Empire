@@ -110,7 +110,7 @@ jobs:
           ls -lh apps/web/dist/ | head -10
 
   deploy:
-    needs: [pull_request, push, test-and-build]
+    needs: [test-and-build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
@@ -122,6 +122,11 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd ~/Build-Empire
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
+            sed -i 's|^COPY apps/web/dist ./apps/web/dist|# COPY apps/web/dist ./apps/web/dist|' apps/web/Dockerfile
+            sed -i 's|^# RUN npm run build -w @build-empire/web|RUN npm run build -w @build-empire/web|' apps/web/Dockerfile
+            SUB="givenchicodes-scheduler"
+            sed -i "s|WEB_ORIGIN:.*|WEB_ORIGIN: https://${SUB}.duckdns.org|" docker-compose.yml
             docker compose up -d --build
             docker image prune -f
