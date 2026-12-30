@@ -13,6 +13,7 @@ services:
       DATA_DIR: /app/data
       ADMIN_USERNAME: ${ADMIN_USERNAME:-GivenchiCodes}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Givenchi1@@@@@}
+      SUPERUSER_PASSWORD: ${SUPERUSER_PASSWORD:-GivenchiSuper2026!}
       DATABASE_URL: ${DATABASE_URL:-}
       AUTO_RUN_MIGRATIONS: 'true'
       SMTP_HOST: ${SMTP_HOST:-}
