@@ -20,8 +20,8 @@ import {
 } from './auth.js';
 import { config } from './config.js';
 import { attachmentsDir, database, initializeSeedData } from './db.js';
-import { buildMeetingBrief } from './services/ai.js';
 import { createPdfFromText } from './services/pdf.js';
+import { buildMeetingBrief, recommendBestSpecialist } from './services/ai.js';
 import {
   sendSummaryEmail,
   sendAppointmentConfirmation,
@@ -210,7 +210,7 @@ async function persistBriefArtifacts(input: {
   superuser?: { fullName?: string; rank?: string; specializations?: string[] };
   pushToUser: (userId: string, event: string, payload: unknown) => void;
 }) {
-  const summaryText = buildMeetingBrief({
+  const summaryText = await buildMeetingBrief({
     phase: input.phase,
     prompt: input.prompt,
     appointmentTopic: input.appointment.topic,
@@ -879,6 +879,17 @@ export function createApp() {
     });
   });
 
+  app.post('/api/ai/recommend-specialist', requireAuth, async (req, res) => {
+  const topic = String(req.body?.topic || '').trim();
+  if (!topic) {
+    return res.status(400).json({ error: 'Appointment topic is required.' });
+  }
+  const superusers = await Promise.resolve(database.listUsers('superuser'));
+  const recommended = recommendBestSpecialist(topic, superusers);
+  return res.json({ recommended });
+});
+
+
   app.post(
     '/api/admin/appointments/send-summary-email',
     requireAuth,
@@ -1076,6 +1087,17 @@ export function createApp() {
       unregisterSocket(socket.id);
     });
   });
+
+    app.post('/api/ai/recommend-specialist', async (req, res) => {
+    const topic = String(req.body?.topic || '').trim();
+    if (!topic) {
+      return res.status(400).json({ error: 'Appointment topic is required.' });
+    }
+    const allUsers = await database.listUsers();
+    const recommended = recommendBestSpecialist(topic, allUsers);
+    return res.json({ recommended });
+  });
+
 
   // Appointment reminders scheduler (runs hourly)
   async function runAppointmentReminders() {

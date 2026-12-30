@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY apps/api/package*.json ./apps/api/
 ENV NPM_CONFIG_UNSAFE_PERM=true
-RUN npm install --workspace @build-empire/api --include-workspace-root
+RUN npm install --workspace @build-empire/api --include-workspace-root --legacy-peer-deps --no-audit --no-fund
 
 FROM node:20-alpine AS build
 WORKDIR /app

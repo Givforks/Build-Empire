@@ -30,6 +30,9 @@ const schema = z.object({
   SMTP_PASS_FILE: z.string().optional(),
   SMTP_FROM: z.string().default('no-reply@build-empire.local'),
   SENTRY_DSN: z.string().optional(),
+  LLM_API_KEY: z.string().optional(),
+  LLM_BASE_URL: z.string().default('https://openai.com'),
+  LLM_MODEL: z.string().default('gpt-4o-mini'),
 });
 
 const parsed = schema.safeParse(process.env);

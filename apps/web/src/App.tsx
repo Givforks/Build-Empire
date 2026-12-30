@@ -110,6 +110,13 @@ export default function App() {
   const [preferredDate, setPreferredDate] = useState('2026-06-15');
   const [preferredTime, setPreferredTime] = useState('10:00');
 
+  const [matchedSpecialist, setMatchedSpecialist] = useState<{
+  fullName: string;
+  rank?: string;
+  specializations: string[];
+  matchScore: number;
+} | null>(null);
+
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([]);
   const [adminPanel, setAdminPanel] = useState<
@@ -346,24 +353,44 @@ export default function App() {
     }
   }
 
-  async function requestReschedule() {
-    if (!token || me?.role !== 'client' || !selectedAppointment) return;
+    async function findBestSpecialist() {
+    if (!token || !topic.trim()) return;
     try {
-      const payload = {
-        proposedDates: [{ date: preferredDate, timeSlots: [preferredTime] }],
-        reason: 'Need a better alignment window',
-      };
-      await api(`/api/appointments/${selectedAppointment.id}/reschedule`, token, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      setStatus('Reschedule submitted');
-      await loadAppointments();
+      const data = await api<{ recommended: typeof matchedSpecialist }>(
+        '/api/ai/recommend-specialist',
+        token,
+        {
+          method: 'POST',
+          body: JSON.stringify({ topic }),
+        }
+      );
+      setMatchedSpecialist(data.recommended);
+      if (!data.recommended) {
+        setStatus('No active specialist found yet.');
+      }
     } catch (error) {
       setStatus((error as Error).message);
     }
   }
 
+  async function requestReschedule() {
+  if (!token || me?.role !== 'client' || !selectedAppointment) return;
+  try {
+    const payload = {
+      proposedDates: [{ date: preferredDate, timeSlots: [preferredTime] }],
+      reason: 'Need a better alignment window',
+    };
+    await api(`/api/appointments/${selectedAppointment.id}/reschedule`, token, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setStatus('Reschedule submitted');
+    await loadAppointments();
+  } catch (error) {
+    setStatus((error as Error).message);
+  }
+}
+  
   async function saveClient() {
     if (!token || me?.role !== 'admin') return;
     try {
@@ -1128,7 +1155,7 @@ export default function App() {
                 </div>
               )}
 
-              {adminPanel === 'appointments' && (
+                           {adminPanel === 'appointments' && (
                 <div className="stack">
                   <h2>Appointment operations</h2>
                   <div className="row">
@@ -1211,11 +1238,34 @@ export default function App() {
               </div>
               <div className="row">
                 {me?.role === 'client' && (
-                  <button onClick={createAppointment}>Create request</button>
+                  <>
+                    <button onClick={createAppointment}>Create request</button>
+                    <button type="button" className="ghost" onClick={findBestSpecialist}>
+                      AI Match Specialist
+                    </button>
+                  </>
                 )}
                 <button className="ghost" onClick={loadAppointments}>
                   Refresh appointments
                 </button>
+              </div>
+              {matchedSpecialist && (
+                <div
+                  style={{
+                    marginTop: '0.75rem',
+                    padding: '0.85rem 1rem',
+                    borderRadius: '10px',
+                    background: 'rgba(139, 92, 246, 0.16)',
+                    border: '1px solid rgba(236, 72, 153, 0.45)',
+                  }}
+                >
+                  <strong>AI Recommended Specialist:</strong> {matchedSpecialist.fullName}
+                  {matchedSpecialist.rank ? ` (${matchedSpecialist.rank})` : ''} &bull;{' '}
+                  <span>Skills: {matchedSpecialist.specializations.join(', ') || 'General'}</span>{' '}
+                            &bull; <span>Match Score: {matchedSpecialist.matchScore}</span>
+                </div>
+              )}
+
                 {me?.role === 'client' &&
                   selectedAppointment?.status === 'PENDING_ADMIN_REVIEW' && (
                     <button onClick={requestReschedule}>Request reschedule</button>
@@ -1230,7 +1280,6 @@ export default function App() {
                       </button>
                     </>
                   )}
-              </div>
             </section>
           )}
 
@@ -1271,6 +1320,16 @@ export default function App() {
               <pre className="brief-output">{aiOutput || 'No AI output yet.'}</pre>
             </section>
           )}
+
+          {matchedSpecialist && (
+  <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(236, 72, 153, 0.4)' }}>
+    <strong>AI Recommended Specialist:</strong> {matchedSpecialist.fullName}
+    {matchedSpecialist.rank ? ` (${matchedSpecialist.rank})` : ''} &bull;{' '}
+    <span>Skills: {matchedSpecialist.specializations.join(', ') || 'General'}</span> &bull;{' '}
+    <span>Match Score: {matchedSpecialist.matchScore}</span>
+  </div>
+)}
+
 
           {me?.role === 'superuser' && (
             <section className="card superuser-dashboard">
@@ -1566,5 +1625,6 @@ export default function App() {
 
       <footer className="status">{status}</footer>
     </div>
+    
   );
 }
