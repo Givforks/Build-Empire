@@ -285,3 +285,50 @@ docker compose down -v
 - Configure SMTP vars to send real emails. Without SMTP config, emails use transport fallback for safe testing.
 - Set a strong `JWT_SECRET` for production.
 - CI/CD runs tests + builds on PR and main, and publishes images to GHCR on main pushes.
+
+
+# GivenchiCodes | Strategy, Software & Execution
+
+An intelligent scheduling and consulting platform designed to streamline client onboarding, project scoping, and technical execution.
+
+**Live Application:** [https://givenchicodes-scheduler.duckdns.org](https://givenchicodes-scheduler.duckdns.org)
+
+---
+
+## Key Features
+
+* **AI Specialist Matcher:** Automatically analyzes incoming client project requirements, tech stacks, and business goals to match them with the ideal technical specialist or execution strategy.
+* **Automated Scheduling:** Seamless calendar integration and booking workflows for strategy sessions and consultations.
+* **End-to-End Execution Tracking:** Built to bridge the gap between initial strategic planning and software delivery.
+
+---
+
+## AWS EC2 Deployment Architecture
+
+The production application is hosted on **Amazon Web Services (AWS)** for high availability, security, and custom domain routing:
+
+* **Compute (AWS EC2):** Runs the core web server and AI matching backend on a dedicated Ubuntu EC2 instance.
+* **Reverse Proxy & SSL:** Configured with **Nginx** as a reverse proxy to route incoming HTTP/HTTPS traffic cleanly to the application port, secured with automated SSL/TLS certificates (Let's Encrypt / Certbot).
+* **Dynamic DNS (DuckDNS):** Mapped to `givenchicodes-scheduler.duckdns.org` to maintain a reliable domain endpoint pointing to the EC2 instance's public IP.
+* **Security & Networking:** Protected by AWS Security Groups restricting inbound access strictly to essential ports (`22` for SSH, `80` for HTTP, and `443` for HTTPS).
+
+---
+
+## Local Development
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com<your-username>/<your-repo-name>.git
+   cd <your-repo-name>
+   ```
+
+2. **Install dependencies & configure environment:**
+   ```bash
+   # Install packages (adjust based on your stack, e.g., npm install / pip install -r requirements.txt)
+   cp .env.example .env
+   ```
+
+3. **Run the development server:**
+   ```bash
+   # Start local server
+   ```
